@@ -174,3 +174,7 @@ The source filename is now captured straight from the Windows Excel OpenFileDial
 **Local Windows upgrade required:** downloading/re-running the latest `install-nightshift-excelpdf.ps1` and confirming `YES` replaces the old installed worker. The installer verifies the installed `Worker version: 1.2.0` marker. Refreshing the website alone does not replace scripts on Windows. The prior separate post-export rename tool is not part of normal conversion; the proper fix occurs before Excel exports the PDF.
 
 Inspect `conversion-trace.txt` to compare original Excel path and PDF target. If the selected Excel filename is already garbled, the helper deliberately preserves it and does not guess a new name. The exported PDF filename is based on exactly what the Windows file picker returned. Windows Excel COM end-to-end behavior still requires testing on the user machine.
+
+### Excel → PDF first-time setup button (2026-11-25)
+
+The Excel → PDF Auto card again displays a **ติดตั้งตัวแปลง Windows (ครั้งแรก)** download button directly **under** the main Excel-to-PDF action. The button downloads `install-nightshift-excelpdf.ps1` from the same hosted repository, currently containing the Unicode-safe v1.2.0 local Excel worker. It does **not** execute PowerShell automatically. The user should review the file, run it locally in PowerShell from its downloaded location, and type `YES` to install. Existing Excel-to-PDF, NOC External Form, Xshell and NetFlow workflows remain unchanged.

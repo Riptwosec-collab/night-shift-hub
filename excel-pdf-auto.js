@@ -20,12 +20,14 @@
       '.nsh-pdf-details{min-width:0;width:100%}',
       '.nsh-pdf-steps{margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;list-style:none}',
       '.nsh-pdf-steps li{border:1px solid #155a7c;border-radius:5px;padding:5px 8px;background:#031421;color:#a6d7e8;font-size:10px}',
-      '.nsh-pdf-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:100%}',
+      '.nsh-pdf-actions{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%}',
       '.nsh-pdf-start{display:inline-flex;justify-content:center;align-items:center;min-height:39px;padding:9px 15px;border:1px solid #48dbff;border-radius:7px;background:linear-gradient(180deg,#0abff0,#077cbb);color:#fff;font-weight:800;text-decoration:none;box-shadow:0 0 15px rgba(9,188,255,.12)}',
       '.nsh-pdf-start:hover,.nsh-pdf-start:focus-visible{border-color:#a0f1ff;background:#168cc1}',
-      '.nsh-pdf-setup{color:#88d9f4;font-size:10px;text-decoration:underline;text-underline-offset:3px}',
+      '.nsh-pdf-install{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;min-height:34px;border:1px solid #155c80;border-radius:7px;background:#031929;color:#9adfff;font-size:11px;font-weight:750;text-decoration:none;transition:border-color .15s ease,background .15s ease}',
+      '.nsh-pdf-install:hover,.nsh-pdf-install:focus-visible{border-color:#32c9f3;background:#072740;color:#fff}',
+      '.nsh-pdf-install-hint{font-size:10px;line-height:1.5;color:#8cb2c8;margin:0}',
       '.nsh-pdf-note{margin-top:8px;font-size:10px;line-height:1.55;color:#8cb2c8}',
-      '@media(max-width:680px){.nsh-pdf-body{padding:12px}.nsh-pdf-start{width:100%}.nsh-pdf-actions{width:100%}}'
+      '@media(max-width:680px){.nsh-pdf-body{padding:12px}.nsh-pdf-start,.nsh-pdf-install{width:100%}.nsh-pdf-actions{width:100%}}'
     ].join('');
     document.head.appendChild(style);
 
@@ -82,7 +84,17 @@
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 3800);
     });
-    actions.append(start);
+    const setup = document.createElement('a');
+    setup.id = 'nshPdfFirstTimeInstall';
+    setup.className = 'nsh-pdf-install';
+    setup.href = './install-nightshift-excelpdf.ps1';
+    setup.download = 'install-nightshift-excelpdf.ps1';
+    setup.textContent = 'ติดตั้งตัวแปลง Windows (ครั้งแรก)';
+    setup.title = 'ดาวน์โหลดไฟล์ PowerShell ตัวติดตั้ง V1.2.0 เพื่อเรียก Excel → PDF Auto บนเครื่องนี้';
+    const installHint = document.createElement('p');
+    installHint.className = 'nsh-pdf-install-hint';
+    installHint.textContent = 'ครั้งแรก: ดาวน์โหลดไฟล์ → ตรวจสอบและรันใน PowerShell → พิมพ์ YES ยืนยัน ไม่ต้องติดตั้งซ้ำ';
+    actions.append(start, setup, installHint);
     body.append(details, actions);
     article.append(heading, body);
     const builderCard = document.getElementById('nocBuilderCard');
