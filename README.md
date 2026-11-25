@@ -1,12 +1,18 @@
 # Night Shift Hub
 
+**[เปิดเว็บไซต์ Night Shift Hub (Production)](https://night-shift-hub-riptwosec.vercel.app/)**
+
+**ตัวติดตั้ง Windows:** [Excel → PDF Auto (V1.2.0)](./install-nightshift-excelpdf.ps1) · [NetFlow 14 จุด](./install-nightshift-netflow.ps1) · [Xshell](./install-nightshift-xshell.ps1) · [NOC External Form](./install-nightshift-nocform.ps1)
+
+สำหรับ Excel → PDF Auto สามารถดาวน์โหลดตัวติดตั้งครั้งแรกจากปุ่มใต้การ์ดบนเว็บไซต์ได้โดยตรง ตรวจสอบไฟล์ก่อนรันและพิมพ์ `YES` เพื่อยืนยันการติดตั้ง
+
 เว็บสำหรับงาน Night Shift โทน Dark / Neon Cyan รวมเครื่องมือและลิงก์งานที่ใช้บ่อยไว้ในหน้าเดียว
 
 - ตรวจสอบและบันทึกอุณหภูมิอุปกรณ์ 3 ตัว
 - สร้างข้อความรายงานตามวันที่/ช่วงวันที่และช่วงเวลา
 - Copy รายงานและ Cisco environment command
 - เปิด Work Links และ Google Sheet ที่เกี่ยวข้อง
-- เปิด NetFlow 14 จุดแบบกดทีละลิงก์
+- เปิด NetFlow 14 จุดด้วยปุ่มเดียว เว้น 5 วินาทีต่อแท็บตามค่าเริ่มต้น (หรือเลือกเปิดรายจุด)
 - บันทึกสถานะงานและค่าที่กรอกไว้ใน localStorage
 - Responsive สำหรับ Desktop / Tablet / Mobile
 
