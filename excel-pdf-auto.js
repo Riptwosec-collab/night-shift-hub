@@ -139,10 +139,67 @@
       endpoint = value; status(); configDialog.close();
     });
     cloudConfig.addEventListener('click', configure);
+    const picker = document.createElement('input');
+    picker.type = 'file'; picker.accept = '.xlsx,.xls,.xlsm'; picker.multiple = true; picker.hidden = true;
+    document.body.appendChild(picker);
+    const review = document.createElement('dialog');
+    review.className = 'nsh-pdf-cloud-dialog';
+    review.innerHTML = '<h2>Excel → Google Sheets → PDF</h2><p id="nshReviewFiles"></p><p id="nshReviewStatus" role="status"></p><label><input type="checkbox" id="nshReviewConsent" style="width:auto"> องค์กรอนุญาตให้ส่งไฟล์ที่เลือกไป Google และย้ายชีตชั่วคราวไปถังขยะหลังแปลง</label><div class="action-row"><button class="btn btn-primary" type="button" id="nshReviewRun" disabled>แปลง PDF อัตโนมัติ</button><button class="btn btn-ghost" type="button" id="nshReviewCancel">ยกเลิก</button></div>';
+    document.body.appendChild(review);
+    const get = id => review.querySelector('#'+id);
+    const confirm = get('nshReviewConsent'), run = get('nshReviewRun'), progress = get('nshReviewStatus');
+    let payload = '', generation = 0, target = '';
+    function refresh() { run.disabled = !payload || !confirm.checked; }
+    function clear() { generation++; payload=''; target=''; picker.value=''; confirm.checked=false; refresh(); }
+    review.addEventListener('close', clear);
+    confirm.addEventListener('change', refresh);
+    get('nshReviewCancel').addEventListener('click',()=>review.close());
+    function readExcel(file) {
+      return new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve({name:file.name,base64:String(reader.result).split(',')[1],approved:true});
+        reader.onerror=()=>reject(new Error('อ่านไฟล์ไม่ได้'));
+        reader.readAsDataURL(file);
+      });
+    }
+    picker.addEventListener('change', async () => {
+      const selected=Array.from(picker.files);
+      if(!selected.length)return;
+      const ticket=++generation;
+      payload=''; target=endpoint; confirm.checked=false; refresh();
+      get('nshReviewFiles').textContent=selected.map(f=>f.name).join(' • ');
+      progress.textContent='กำลังเตรียมไฟล์ในเครื่อง (ยังไม่อัปโหลด)';
+      review.showModal();
+      try {
+        if(selected.length>10 || selected.reduce((n,f)=>n+f.size,0)>5*1024*1024 ||
+          selected.some(f=>!/\.(xlsx|xlsm|xls)$/i.test(f.name)||!f.size))
+          throw Error('เลือก Excel 1–10 ไฟล์ ขนาดรวมไม่เกิน 5 MB และไม่เป็นไฟล์ว่าง');
+        const prepared=[];
+        for(const f of selected)prepared.push(await readExcel(f));
+        if(ticket!==generation)return;
+        payload=JSON.stringify({version:1,files:prepared});
+        progress.textContent='พร้อมแปลงผ่าน '+target;
+      } catch(e) { if(ticket===generation)progress.textContent=e.message; }
+      refresh();
+    });
+    run.addEventListener('click',()=>{
+      if(!payload || !confirm.checked || !validCloudUrl(target))return;
+      const form=document.createElement('form');
+      form.method='POST'; form.action=target; form.target='_blank'; form.rel='noopener noreferrer';
+      const field=document.createElement('input');
+      field.type='hidden'; field.name='nshPayload'; field.value=payload;
+      form.appendChild(field); document.body.appendChild(form);
+      try { form.submit(); review.close(); } finally { form.remove(); }
+    });
     cloud.addEventListener('click', () => {
       if (!endpoint) { configure(); return; }
-      window.open(endpoint, '_blank', 'noopener,noreferrer');
+      picker.click();
     });
+    const direct = document.createElement('button');
+    direct.type='button'; direct.className='nsh-pdf-install';
+    direct.textContent='เปิดหน้า Google โดยตรง (สำรอง / ลงชื่อเข้าใช้)';
+    direct.addEventListener('click',()=>{if(!endpoint){configure();return;}window.open(endpoint, '_blank', 'noopener,noreferrer');});
+    actions.appendChild(direct);
     status();
     actions.insertBefore(cloud, setup);
     actions.append(cloudConfig, cloudStatus);

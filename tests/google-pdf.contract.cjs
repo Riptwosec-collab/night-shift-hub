@@ -37,4 +37,15 @@ h=harness({http:403});assert.throws(()=>h.convertExcel(req),/EXPORT/);assert.equ
 h=harness({cleanupError:true});assert.match(h.convertExcel(req).warning,/mock-sheet/);
 h=harness();assert.throws(()=>h.convertExcel({...req,approved:false}));assert.equal(h.state.created,0);
 assert.throws(()=>h.outputName_('../test.xlsx'));
+assert.match(ui,/picker\.click\(\)/);
+assert.match(ui,/form\.method='POST'/);
+assert.match(ui,/field\.name='nshPayload'/);
+assert.match(ui,/!confirm\.checked/);
+assert.match(html,/processBatch\(batch\.files,true\)/);
+assert.match(html,/<textarea id="incoming" hidden><\?= payload \?>/);
+const parse=new Function(gs+';return parseBatch_;')();
+assert.equal(parse(JSON.stringify({version:1,files:[req]})).files[0].name,req.name);
+assert.throws(()=>parse(JSON.stringify({version:1,files:[{...req,approved:false}]})));
+assert.throws(()=>parse(JSON.stringify({version:1,files:[]})));
+assert.throws(()=>parse(JSON.stringify({version:1,files:[{...req,base64:'bad!'}]})));
 console.log('PASS: Google PDF mocked workflow and local engine preservation');

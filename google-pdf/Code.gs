@@ -1,10 +1,37 @@
-// Night Shift Hub Google PDF engine v1.0.0.
+// Night Shift Hub Google PDF engine v1.1.0.
 // Deploy privately under an organization-approved Google account.
 // No credentials, existing Drive file IDs, or reports are embedded.
 const LIMIT = 5 * 1024 * 1024;
 const OUTPUT_LIMIT = 10 * 1024 * 1024;
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index').setTitle('Night Shift Hub | Google Sheets PDF');
+  return render_('');
+}
+function render_(payload) {
+  const page=HtmlService.createTemplateFromFile('Index');
+  page.payload=payload;
+  return page.evaluate().setTitle('Night Shift Hub | Google Sheets PDF');
+}
+function parseBatch_(raw) {
+  if(typeof raw!=='string'||raw.length>Math.ceil(LIMIT/3)*4+20000)throw Error('Invalid or oversized batch');
+  const batch=JSON.parse(raw);
+  if(!batch||batch.version!==1||!Array.isArray(batch.files)||!batch.files.length||batch.files.length>10)throw Error('Invalid batch');
+  let size=0;
+  for(const file of batch.files){
+    if(!file||file.approved!==true)throw Error('Consent required');
+    outputName_(file.name);
+    if(typeof file.base64!=='string'||!file.base64.length||file.base64.length>Math.ceil(LIMIT/3)*4||!(/^[A-Za-z0-9+/]+={0,2}$/).test(file.base64)||file.base64.length%4!==0)throw Error('Invalid file data');
+    size+=file.base64.length/4*3-(file.base64.endsWith('==')?2:file.base64.endsWith('=')?1:0);
+  }
+  if(size>LIMIT)throw Error('Batch exceeds 5 MB');
+  return batch;
+}
+function doPost(e) {
+  try{
+    const batch=parseBatch_(e && e.parameter && e.parameter.nshPayload);
+    return render_(JSON.stringify(batch));
+  }catch(err){
+    return HtmlService.createHtmlOutput('Invalid upload. Return to Night Shift Hub and select files again.');
+  }
 }
 function outputName_(name) {
   if (typeof name !== 'string' || name.length > 240 || /[\\/\u0000-\u001f]/.test(name) ||
