@@ -18,7 +18,7 @@ assert.match(repair,/Rename-Item -LiteralPath \$entry\.Old -NewName \$entry\.New
 assert.match(repair,/Test-Path -LiteralPath \$target/);
 assert.doesNotMatch(repair,/Invoke-WebRequest|DownloadString|Invoke-Expression|Remove-Item|SaveAs|SaveCopyAs/i);
 assert.ok(installer.includes("$outName=if($i -eq 1){$name+'.pdf'}else{$name+'_'+$i+'.pdf'}"));
-assert.match(page,/nightshifthub-excelpdf:\/\/run/);
+assert.match(page,/nightshifthub-excelpdf-v122:\/\/run/);
 const cleanPattern=/^(?<clean>.+?)_(?:[^\\/]{1,80}_)?A4(?:_\d+)?$/;
 for(const pair of [
   ['สรุปรายงานเหตุการณ์ วันที่ 15 พฤศจิกายน 2569 เวลา 06.00 น.-20.30 น_เธเธฑเธ”เธซเธเนเธฒ_A4','สรุปรายงานเหตุการณ์ วันที่ 15 พฤศจิกายน 2569 เวลา 06.00 น.-20.30 น'],

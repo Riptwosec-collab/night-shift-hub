@@ -4,21 +4,21 @@
 param([switch]$Uninstall)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$scheme = 'nightshifthub-excelpdf'
+$scheme = 'nightshifthub-excelpdf-v122'
 $key = 'HKCU:\Software\Classes\' + $scheme
 $directory = Join-Path $env:LOCALAPPDATA 'NightShiftHub\ExcelPDF'
-$launcher = Join-Path $directory 'convert-excel-to-pdf.ps1'
+$launcher = Join-Path $directory 'convert-excel-to-pdf-v122.ps1'
 $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
 if ($Uninstall) {
     if (Test-Path -LiteralPath $key) {
         $commandKey = Join-Path $key 'shell\open\command'
         $current = if (Test-Path -LiteralPath $commandKey) { (Get-Item -LiteralPath $commandKey).GetValue('') } else { '' }
-        if ($current -notlike '*NightShiftHub\ExcelPDF\convert-excel-to-pdf.ps1*') {
+        if ($current -notlike '*NightShiftHub\ExcelPDF\convert-excel-to-pdf-v122.ps1*') {
             throw 'Windows protocol does not point at this tool. Refusing to remove it.'
         }
         Remove-Item -LiteralPath $key -Recurse -Force
     }
-    if (Test-Path -LiteralPath $directory) { Remove-Item -LiteralPath $directory -Recurse -Force }
+    if (Test-Path -LiteralPath $launcher -PathType Leaf) { Remove-Item -LiteralPath $launcher -Force }
     Write-Host 'Excel to PDF bridge uninstalled.'
     return
 }
@@ -27,23 +27,25 @@ if (-not (Test-Path -LiteralPath $powershell -PathType Leaf)) {
 }
 $convertSource = @'
 # Fixed-action helper: Windows shows file picker, then Microsoft Excel exports PDFs.
-# Worker version: 1.2.1 - Unicode-safe Excel filename -> PDF filename
+# Worker version: 1.2.2 - Unicode-safe Excel filename -> PDF filename
 # Browser supplies no filenames or shell commands; only the fixed protocol request.
 param([Parameter(Position=0)][string]$Uri='')
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
-if ($Uri -notmatch '^nightshifthub-excelpdf://run/?$') { exit 2 }
+if ($Uri -notmatch '^nightshifthub-excelpdf-v122://run/?$') { exit 2 }
 Add-Type -AssemblyName System.Windows.Forms
 function Notice([string]$message) {
     [void][System.Windows.Forms.MessageBox]::Show(
-       $message,'Night Shift Hub - Excel to PDF',
+       $message,'Night Shift Hub - Excel to PDF V1.2.2',
        [System.Windows.Forms.MessageBoxButtons]::OK,
        [System.Windows.Forms.MessageBoxIcon]::Information)
 }
 function ReleaseCom([object]$obj) {
-    if ($null -ne $obj -and [Runtime.InteropServices.Marshal]::IsComObject($obj)) {
-        try { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($obj) } catch {}
-    }
+    try {
+        if ($null -ne $obj -and [Runtime.InteropServices.Marshal]::IsComObject($obj)) {
+            [void][Runtime.InteropServices.Marshal]::ReleaseComObject($obj)
+        }
+    } catch {}
 }
 function UniquePdf([string]$source) {
     # Keep the ORIGINAL Unicode filename from the selected Excel workbook.
@@ -130,16 +132,29 @@ function ConvertOne([object]$app,[string]$source) {
         $page.CenterVertically=$false
         $page.PrintGridlines=$false
         $page.BlackAndWhite=$false
-        $page.LeftMargin=$app.InchesToPoints(0.7)
-        $page.RightMargin=$app.InchesToPoints(0.7)
-        $page.TopMargin=$app.InchesToPoints(0.75)
-        $page.BottomMargin=$app.InchesToPoints(0.75)
+        $stage='MARGINS'
+        # Excel PageSetup margins are measured in points (72 points per inch).
+        $page.LeftMargin=50.4
+        $page.RightMargin=50.4
+        $page.TopMargin=54.0
+        $page.BottomMargin=54.0
+        $stage='PAGE_BREAK'
+        # Keep the reference's special break; explicitly guard COM objects.
         $refHeader=$false
-        try{$refHeader=([string]$sheet.Range('C4').Text).Contains('รูปแบบการโจมตี')}catch{}
-        if($lastRow -eq 27 -and $refHeader){
-            $br=$sheet.Range('A20')
-            [void]$sheet.HPageBreaks.Add($br)
-        }
+        $headerCell=$null; $breaks=$null
+        try {
+            $headerCell=$sheet.Range('C4')
+            if($null -ne $headerCell){
+                $headerText=[string]$headerCell.Text
+                $refHeader=$headerText.Contains('รูปแบบการโจมตี')
+            }
+            if($lastRow -eq 27 -and $refHeader){
+                $br=$sheet.Range('A20')
+                $breaks=$sheet.HPageBreaks
+                if($null -eq $br -or $null -eq $breaks){throw 'Reference page break is unavailable.'}
+                [void]$breaks.Add($br)
+            }
+        } finally { ReleaseCom $headerCell; ReleaseCom $breaks }
         $stage='PDF_FILENAME'
         $output=[string](UniquePdf $source)
         if([string]::IsNullOrWhiteSpace($output)){throw 'Output PDF path is empty.'}
@@ -182,15 +197,15 @@ try {
 if($files.Count -eq 0){exit 0}
 
 $app=$null
-$done=New-Object 'System.Collections.Generic.List[string]'
-$failed=New-Object 'System.Collections.Generic.List[string]'
+$done=[System.Collections.Generic.List[string]]::new()
+$failed=[System.Collections.Generic.List[string]]::new()
 try {
     $app=New-Object -ComObject Excel.Application
     $app.Visible=$false
     $app.DisplayAlerts=$false
     $app.ScreenUpdating=$false
     $app.AskToUpdateLinks=$false
-    try{$app.AutomationSecurity=3}catch{} # No VBA execution
+    $app.AutomationSecurity=3 # Fail closed if Excel cannot disable VBA execution
     foreach($file in $files){
         try {
             if([IO.Path]::GetExtension($file).ToLowerInvariant() -notin @('.xlsx','.xls','.xlsm')){
@@ -200,7 +215,7 @@ try {
             $done.Add($pdf)
         }catch{
             Write-Trace ('FAILED | '+$file+' | '+$_.Exception.Message)
-            $failed.Add(([IO.Path]::GetFileName($file)+': '+$_.Exception.Message))
+            $failed.Add(([IO.Path]::GetFileName($file)+': [line '+$_.InvocationInfo.ScriptLineNumber+'] '+$_.Exception.Message))
         }
     }
 } catch {
@@ -212,8 +227,8 @@ try {
     [GC]::WaitForPendingFinalizers()
 }
 $nl=[Environment]::NewLine
-$summary='สำเร็จ '+$done.Count+' จาก '+$files.Count+' ไฟล์'
-if($failed.Count -gt 0){$summary+=$nl+$nl+'ไม่สำเร็จ:'+$nl+($failed -join $nl)}
+$summary='V1.2.2 | สำเร็จ '+$done.Count+' จาก '+$files.Count+' ไฟล์'
+if($failed.Count -gt 0){$summary+=$nl+$nl+'ไม่สำเร็จ:'+$nl+($failed -join $nl)+$nl+$nl+'Log: '+(Join-Path $PSScriptRoot 'conversion-trace.txt')}
 if($done.Count -gt 0){
     try {
         if($done.Count -eq 1){
@@ -228,7 +243,7 @@ Notice $summary
 '@
 
 Write-Host ''
-Write-Host 'Night Shift Hub - Excel to PDF local bridge' -ForegroundColor Cyan
+Write-Host 'Night Shift Hub - Excel to PDF local bridge V1.2.2' -ForegroundColor Cyan
 Write-Host 'One website click shows a local Excel file picker.'
 Write-Host 'Then it converts selected workbooks to A4 landscape PDF automatically.'
 Write-Host 'Excel Desktop is REQUIRED. Source workbooks are opened READ ONLY.'
@@ -236,6 +251,14 @@ Write-Warning 'No data is uploaded. Any website can request this fixed protocol 
 Write-Warning 'Chrome/Edge may prompt to open an external application.'
 $answer=Read-Host 'Type YES to install (anything else cancels)'
 if($answer -cne 'YES'){Write-Host 'Cancelled; nothing changed.';return}
+if(Test-Path -LiteralPath $key){
+    $ownerKey=Join-Path $key 'shell\open\command'
+    $owner=if(Test-Path -LiteralPath $ownerKey){[string](Get-Item -LiteralPath $ownerKey).GetValue('')}else{''}
+    if($owner -notlike '*NightShiftHub\ExcelPDF\convert-excel-to-pdf-v122.ps1*'){throw 'Unexpected existing protocol owner. No changes made.'}
+}
+$tokens=$null; $parseErrors=$null
+[void][System.Management.Automation.Language.Parser]::ParseInput($convertSource,[ref]$tokens,[ref]$parseErrors)
+if($parseErrors.Count -gt 0){throw ('Worker syntax error: '+($parseErrors -join '; '))}
 New-Item -ItemType Directory -Path $directory -Force | Out-Null
 if(Test-Path -LiteralPath $launcher -PathType Leaf){
     Copy-Item -LiteralPath $launcher -Destination ($launcher+'.backup-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff'))
@@ -243,7 +266,7 @@ if(Test-Path -LiteralPath $launcher -PathType Leaf){
 Set-Content -LiteralPath $launcher -Value $convertSource -Encoding UTF8
 # Ensure Windows actually received the updated helper before continuing.
 $installedText=[IO.File]::ReadAllText($launcher,[Text.Encoding]::UTF8)
-if(-not $installedText.Contains('Worker version: 1.2.1') -or
+if(-not $installedText.Contains('Worker version: 1.2.2') -or
    -not $installedText.Contains('PDF_TARGET')){
     throw 'Installed Excel PDF helper verification failed.'
 }
@@ -254,6 +277,8 @@ New-ItemProperty -LiteralPath $key -Name 'URL Protocol' -Value '' -PropertyType 
 $commandKey=Join-Path $key 'shell\open\command'
 New-Item -Path $commandKey -Force | Out-Null
 Set-Item -LiteralPath $commandKey -Value $command
-Write-Host 'Installation completed. Excel PDF worker version 1.2.1 verified.' -ForegroundColor Green
-Write-Host 'Open Night Shift Hub and click Excel to PDF Auto.'
+if((Get-Item -LiteralPath $commandKey).GetValue('') -cne $command){throw 'Protocol registration verification failed.'}
+Write-Host 'Installation completed. Excel PDF worker version 1.2.2 verified.' -ForegroundColor Green
+Write-Host 'Open Night Shift Hub and click Excel to PDF Auto V1.2.2.'
+Write-Host 'Direct test: Start-Process "nightshifthub-excelpdf-v122://run"'
 Write-Host 'To uninstall, re-run this script with -Uninstall.'

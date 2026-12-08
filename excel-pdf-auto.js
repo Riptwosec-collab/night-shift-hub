@@ -2,7 +2,7 @@
    Actual file selection and Excel COM automation stay on the user's PC. */
 (() => {
   'use strict';
-  const link = 'nightshifthub-excelpdf://run';
+  const link = 'nightshifthub-excelpdf-v122://run';
   function mount() {
     const grid = document.querySelector('.cards-grid');
     if (!grid || document.getElementById('nightshift-excel-pdf')) return;
@@ -51,7 +51,7 @@
     headingLeft.append(number, titleWrap);
     const chip = document.createElement('span');
     chip.className = 'chip';
-    chip.textContent = 'Local • ไม่อัปโหลด';
+    chip.textContent = 'V1.2.2 • Local';
     heading.append(headingLeft, chip);
 
     const body = document.createElement('div');
@@ -87,13 +87,13 @@
     const setup = document.createElement('a');
     setup.id = 'nshPdfFirstTimeInstall';
     setup.className = 'nsh-pdf-install';
-    setup.href = './install-nightshift-excelpdf.ps1';
-    setup.download = 'install-nightshift-excelpdf.ps1';
-    setup.textContent = 'ติดตั้งตัวแปลง Windows (ครั้งแรก)';
-    setup.title = 'ดาวน์โหลดไฟล์ PowerShell ตัวติดตั้ง V1.2.1 เพื่อเรียก Excel → PDF Auto บนเครื่องนี้';
+    setup.href = './install-nightshift-excelpdf.ps1?v=1.2.2';
+    setup.download = 'install-nightshift-excelpdf-v122.ps1';
+    setup.textContent = 'ติดตั้ง / อัปเดต Windows V1.2.2';
+    setup.title = 'ดาวน์โหลดไฟล์ PowerShell ตัวติดตั้ง V1.2.2 เพื่อเรียก Excel → PDF Auto บนเครื่องนี้';
     const installHint = document.createElement('p');
     installHint.className = 'nsh-pdf-install-hint';
-    installHint.textContent = 'ติดตั้งครั้งแรกหรืออัปเดตเป็น V1.2.1: ดาวน์โหลด → ตรวจสอบและรันใน PowerShell → พิมพ์ YES';
+    installHint.textContent = 'ติดตั้งครั้งแรกหรืออัปเดตเป็น V1.2.2: ดาวน์โหลด → ตรวจสอบและรันใน PowerShell → พิมพ์ YES';
     actions.append(start, setup, installHint);
     body.append(details, actions);
     article.append(heading, body);
