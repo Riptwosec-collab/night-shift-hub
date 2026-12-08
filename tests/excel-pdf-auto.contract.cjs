@@ -10,7 +10,7 @@ const srcs=[...html.matchAll(/<script\b[^>]*src="\.\/([^"]+)"/g)].map(m=>m[1]);
 assert.deepEqual(srcs,[
  'app.js','section-toggle.js','temperature-auto.js',
  'secret-link.js','noc-table.js',
- 'xshell-quick-launch.js','excel-pdf-auto.js'
+ 'xshell-quick-launch.js','excel-pdf-auto.js','mac-converter.js'
 ]);
 assert.match(js,/nightshifthub-excelpdf:\/\/run/);
 assert.match(js,/\.cards-grid/);
@@ -23,10 +23,12 @@ assert.match(ps,/OpenFileDialog/);
 assert.match(ps,/Multiselect=\$true/);
 assert.match(ps,/New-Object -ComObject Excel.Application/);
 assert.match(ps,/\.AutomationSecurity=3/);
-assert.match(ps,/Workbooks\.Open\(\$source,0,\$true\)/);
+assert.match(ps,/\$books\.Open\(\$source,0,\$true\)/);
 assert.match(ps,/FitToPagesWide=1/);
 assert.match(ps,/FitToPagesTall=\$false/);
-assert.match(ps,/A1:J/);
+assert.match(ps,/\$A\$1:\$J\$/);
+assert.match(ps,/ERROR_STAGE/);
+assert.doesNotMatch(ps,/\$range\.Address\(/);
 assert.match(ps,/\.ExportAsFixedFormat\(0,/);
 assert.match(ps,/HKCU:\\Software\\Classes\\/);
 assert.match(ps,/Read-Host 'Type YES to install/);
@@ -44,7 +46,7 @@ assert.doesNotMatch(js,/nsh-pdf-setup/);
 assert.doesNotMatch(html,/custom-links-panel|custom-links\.js/);
 assert.match(js,/actions\.append\(start, setup, installHint\);/);
 assert.match(ps,/\$outName=if\(\$i -eq 1\)\{\$name\+'\.pdf'\}else\{\$name\+'_'+\$i\+'\.pdf'\}/);
-assert.match(ps,/Worker version: 1\.2\.0/);
+assert.match(ps,/Worker version: 1\.2\.1/);
 assert.match(ps,/SELECTED_EXCEL/);
 assert.match(ps,/PDF_TARGET/);
 assert.match(ps,/PDF_EXPORTED/);

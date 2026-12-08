@@ -17,7 +17,7 @@ assert.match(repair,/Type RENAME/);
 assert.match(repair,/Rename-Item -LiteralPath \$entry\.Old -NewName \$entry\.NewName/);
 assert.match(repair,/Test-Path -LiteralPath \$target/);
 assert.doesNotMatch(repair,/Invoke-WebRequest|DownloadString|Invoke-Expression|Remove-Item|SaveAs|SaveCopyAs/i);
-assert.match(installer,/\$suffix=if\(\$i -eq 1\)\{'\.pdf'\}else\{'_'\+\$i\+'\.pdf'\}/);
+assert.match(installer,/\$outName=if\(\$i -eq 1\)\{\$name\+'\.pdf'\}else\{\$name\+'_'+\$i\+'\.pdf'\}/);
 assert.match(page,/nightshifthub-excelpdf:\/\/run/);
 const cleanPattern=/^(?<clean>.+?)_(?:[^\\/]{1,80}_)?A4(?:_\d+)?$/;
 for(const pair of [

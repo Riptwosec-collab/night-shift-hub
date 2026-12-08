@@ -121,7 +121,7 @@
     page.classList.remove('show');
     page.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('temperature-page-open');
-    if (!fromHistory && location.hash === '#temperature') history.back();
+    if (!fromHistory && location.hash === '#temperature') history.replaceState(null, '', location.pathname + location.search);
     setTimeout(() => launch.focus(), 20);
   }
 

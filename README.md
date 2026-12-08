@@ -2,7 +2,7 @@
 
 **[เปิดเว็บไซต์ Night Shift Hub (Production)](https://night-shift-hub-riptwosec.vercel.app/)**
 
-**ตัวติดตั้ง Windows:** [Excel → PDF Auto (V1.2.0)](./install-nightshift-excelpdf.ps1) · [NetFlow 14 จุด](./install-nightshift-netflow.ps1) · [Xshell](./install-nightshift-xshell.ps1) · [NOC External Form](./install-nightshift-nocform.ps1)
+**ตัวติดตั้ง Windows:** [Excel → PDF Auto (V1.2.1)](./install-nightshift-excelpdf.ps1) · [NetFlow 14 จุด](./install-nightshift-netflow.ps1) · [Xshell](./install-nightshift-xshell.ps1) · [NOC External Form](./install-nightshift-nocform.ps1)
 
 สำหรับ Excel → PDF Auto สามารถดาวน์โหลดตัวติดตั้งครั้งแรกจากปุ่มใต้การ์ดบนเว็บไซต์ได้โดยตรง ตรวจสอบไฟล์ก่อนรันและพิมพ์ `YES` เพื่อยืนยันการติดตั้ง
 
@@ -184,3 +184,8 @@ Inspect `conversion-trace.txt` to compare original Excel path and PDF target. If
 ### Excel → PDF first-time setup button (2026-11-25)
 
 The Excel → PDF Auto card again displays a **ติดตั้งตัวแปลง Windows (ครั้งแรก)** download button directly **under** the main Excel-to-PDF action. The button downloads `install-nightshift-excelpdf.ps1` from the same hosted repository, currently containing the Unicode-safe v1.2.0 local Excel worker. It does **not** execute PowerShell automatically. The user should review the file, run it locally in PowerShell from its downloaded location, and type `YES` to install. Existing Excel-to-PDF, NOC External Form, Xshell and NetFlow workflows remain unchanged.
+
+
+### Dashboard repairs — December 2026
+
+The temperature and NOC subpage Back buttons close the overlay and clear its hash using replaceState, rather than navigating out via history.back(). The Add IPAM card now has a local MAC converter (one address per line); Cisco dotted, colon, hyphen and plain 12-digit hexadecimal addresses are validated and converted to uppercase hyphen-separated values. Invalid entries are listed separately. Xshell includes a repair download, registered executable path lookup and local progress/error logs. Excel PDF worker 1.2.1 uses a literal print area, explicit COM null checks, and stage/line diagnostics; source files remain read-only and Unicode filenames are preserved. Reinstall the respective Windows helpers after reviewing them and confirming YES. Actual Windows COM and Xshell launch require device testing.

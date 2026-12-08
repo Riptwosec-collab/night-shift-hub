@@ -110,7 +110,7 @@ function buildUI() {
     <article class="panel link-card" data-task-card="5">
       <div class="section-heading compact-heading"><div class="heading-left"><span class="step-badge">5</span><div><h2>Add IPAM ที่ Solawind</h2><p>ลิงก์วิธี Add IPAM</p></div></div><span class="chip task-chip" id="status5">รอดำเนินการ</span></div>
       <div class="url-box">${IPAM_LINK}</div><p class="tiny-note">- Add เฉพาะหัวข้องาน แค่ IP และ MAC Address</p>
-      <div class="action-row">${safeLink(IPAM_LINK,'เปิดวิธี Add','btn-primary')}<button class="btn btn-ghost" id="copyIpamLink" type="button">คัดลอกลิงก์</button><button class="btn btn-ghost toggle-done" data-task="5" type="button">ทำเครื่องหมายเสร็จ</button></div>
+      <div class="action-row">${safeLink(IPAM_LINK,'เปิดวิธี Add','btn-primary')}<button class="btn btn-primary" id="openMacConverter" type="button">แปลง MAC Address</button><button class="btn btn-ghost" id="copyIpamLink" type="button">คัดลอกลิงก์</button><button class="btn btn-ghost toggle-done" data-task="5" type="button">ทำเครื่องหมายเสร็จ</button></div>
     </article>`;
 
   const custom = $('.custom-links-panel');

@@ -326,7 +326,7 @@
     page.classList.remove('show');
     page.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('noc-table-open');
-    if (!fromHistory && location.hash === '#noc-table') history.back();
+    if (!fromHistory && location.hash === '#noc-table') history.replaceState(null, '', location.pathname + location.search);
     setTimeout(() => document.getElementById('openNocExternalForm')?.focus(), 20);
   }
 

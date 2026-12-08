@@ -1,4 +1,4 @@
-# Night Shift Hub - Windows Xshell 8 one-click launcher installer.
+﻿# Night Shift Hub - Windows Xshell 8 one-click launcher installer.
 # Sets up an optional, fixed-purpose custom URL protocol: nightshifthub-xshell://open-all
 # Only three predefined hosts are opened. No remote scripts or website parameters execute.
 # Scope: current Windows user (HKCU), no Administrator required.
@@ -31,6 +31,19 @@ if ($Uninstall) {
     return
 }
 
+# v1.1.0: reuse a valid previous selection, then check registered application paths.
+if (-not $XshellPath -and (Test-Path -LiteralPath $pathConfig -PathType Leaf)) {
+    $previous = ([string](Get-Content -LiteralPath $pathConfig -Raw)).Trim()
+    if ($previous -and (Test-Path -LiteralPath $previous -PathType Leaf)) { $XshellPath = $previous }
+}
+if (-not $XshellPath) {
+    foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Xshell.exe','HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\Xshell.exe','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\Xshell.exe')) {
+        if (Test-Path -LiteralPath $root) {
+            $candidate = ([string](Get-Item -LiteralPath $root).GetValue('')).Trim().Trim('"')
+            if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { $XshellPath = $candidate; break }
+        }
+    }
+}
 $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
 $candidates = @()
 if ($programFilesX86) {
@@ -54,7 +67,8 @@ if (-not $XshellPath) {
     Write-Host 'Could not locate Xshell 8 automatically.'
     $XshellPath = Read-Host 'Paste the full Xshell.exe path from shortcut Properties > Target'
 }
-$XshellPath = $XshellPath.Trim().Trim('"')
+$XshellPath = ([string]$XshellPath).Trim().Trim('"')
+if (-not $XshellPath) { throw 'No Xshell executable selected. Rerun setup with -XshellPath.' }
 if (-not (Test-Path -LiteralPath $XshellPath -PathType Leaf)) {
     throw "Xshell.exe was not found at: $XshellPath"
 }
@@ -77,7 +91,7 @@ if ($Uri -notmatch '^nightshifthub-xshell://open-all/?$') {
 }
 
 try {
-    $exePath = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'xshell-path.txt') -Raw).Trim()
+    $exePath = ([string](Get-Content -LiteralPath (Join-Path $PSScriptRoot 'xshell-path.txt') -Raw)).Trim()
     if (([IO.Path]::GetFileName($exePath) -ine 'Xshell.exe') -or
         (-not (Test-Path -LiteralPath $exePath -PathType Leaf))) {
         throw 'Xshell executable path is invalid.'
@@ -87,14 +101,19 @@ try {
     foreach ($hostIp in $hosts) {
         $index++
         Write-Host ("[{0}/3] Opening Xshell SSH {1}" -f $index,$hostIp)
-        Start-Process -FilePath $exePath -ArgumentList @('-url', ('ssh://' + $hostIp))
-        Start-Sleep -Milliseconds 900
+        Start-Process -FilePath $exePath -WorkingDirectory ([IO.Path]::GetDirectoryName($exePath)) -ArgumentList @('-url', ('ssh://' + $hostIp + ':22'))
+        Add-Content -LiteralPath (Join-Path $PSScriptRoot 'launcher-progress.log') -Value ((Get-Date -Format 's')+' Requested SSH '+$hostIp)
+        Start-Sleep -Milliseconds 1200
     }
     Write-Host 'Requested 3 Xshell sessions in the specified order.'
     Write-Host 'For 3 tabs in one window: Xshell > Tools > Options > Advanced > Open multiple sessions in a single Xshell window.'
 } catch {
     $logPath = Join-Path $PSScriptRoot 'launcher-error.log'
     Add-Content -LiteralPath $logPath -Value ((Get-Date -Format 's') + ' ' + $_.Exception.Message)
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message + [Environment]::NewLine + $logPath,'Night Shift Hub Xshell')
+    } catch {}
     exit 1
 }
 '@
@@ -129,7 +148,8 @@ New-Item -Path $commandKey -Force | Out-Null
 Set-Item -LiteralPath $commandKey -Value $commandString
 
 Write-Host ''
-Write-Host 'Installation completed.' -ForegroundColor Green
+Write-Host 'Installation completed. Xshell launcher v1.1.0.' -ForegroundColor Green
+Write-Host 'Test: Start-Process "nightshifthub-xshell://open-all"'
 Write-Host 'Open Night Shift Hub in Chrome/Edge, then click: เปิด Xshell ทั้ง 3'
 Write-Host 'Windows/Chrome may ask for permission to open this locally installed application.'
 Write-Host 'To uninstall: powershell -NoProfile -File .\install-nightshift-xshell.ps1 -Uninstall'

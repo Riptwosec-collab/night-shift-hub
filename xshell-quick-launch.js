@@ -41,7 +41,16 @@
     launch.textContent = 'เปิด Xshell ทั้ง 3';
     launch.setAttribute('aria-label', 'เปิด Xshell ทั้ง 3 อุปกรณ์ตามลำดับ');
     launch.title = 'เรียก Xshell บน Windows ผ่านตัวเชื่อมที่ติดตั้งไว้ในเครื่อง';
-    toolbar.append(info, launch);
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px';
+    const setup = document.createElement('a');
+    setup.className = 'btn btn-ghost';
+    setup.href = './install-nightshift-xshell.ps1';
+    setup.download = 'install-nightshift-xshell.ps1';
+    setup.textContent = 'ติดตั้ง / ซ่อม Xshell';
+    setup.title = 'ดาวน์โหลดตัวเชื่อม Windows รุ่นล่าสุด ตรวจสอบไฟล์ก่อนรัน';
+    actions.append(launch, setup);
+    toolbar.append(info, actions);
     deviceGrid.parentNode.insertBefore(toolbar, deviceGrid);
   }
 

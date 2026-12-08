@@ -27,7 +27,7 @@ if (-not (Test-Path -LiteralPath $powershell -PathType Leaf)) {
 }
 $convertSource = @'
 # Fixed-action helper: Windows shows file picker, then Microsoft Excel exports PDFs.
-# Worker version: 1.2.0 - Unicode-safe Excel filename -> PDF filename
+# Worker version: 1.2.1 - Unicode-safe Excel filename -> PDF filename
 # Browser supplies no filenames or shell commands; only the fixed protocol request.
 param([Parameter(Position=0)][string]$Uri='')
 Set-StrictMode -Version Latest
@@ -66,21 +66,39 @@ function Write-Trace([string]$entry) {
     try { [IO.File]::AppendAllText($trace,$line,[Text.Encoding]::Unicode) } catch {}
 }
 function ConvertOne([object]$app,[string]$source) {
-    $book=$null; $sheet=$null; $used=$null; $range=$null; $br=$null
+    $book=$null; $sheet=$null; $used=$null; $range=$null; $br=$null; $page=$null; $books=$null; $sheets=$null; $rows=$null; $font=$null
+    $stage='SOURCE_PATH'
     try {
         $source=[IO.Path]::GetFullPath($source)
         $sourceBase=[IO.Path]::GetFileNameWithoutExtension($source)
         Write-Trace ('SELECTED_EXCEL | '+$source)
-        $book=$app.Workbooks.Open($source,0,$true) # no external link update, read-only
-        $sheet=$book.Worksheets.Item(1)
+        if(-not [IO.File]::Exists($source)){throw 'Selected Excel file is not accessible.'}
+        $stage='OPEN_WORKBOOK'
+        $books=$app.Workbooks
+        if($null -eq $books){throw 'Excel Workbooks collection is unavailable.'}
+        $book=$books.Open($source,0,$true)
+        if($null -eq $book){throw 'Excel did not return a workbook (check Protected View or file access).'}
+        $stage='GET_WORKSHEET'
+        $sheets=$book.Worksheets
+        if($null -eq $sheets -or $sheets.Count -lt 1){throw 'Workbook has no worksheet.'}
+        $sheet=$sheets.Item(1)
+        if($null -eq $sheet){throw 'First worksheet is unavailable.'}
+        $stage='GET_USED_RANGE'
         $used=$sheet.UsedRange
-        $lastRow=[int]($used.Row+$used.Rows.Count-1)
+        if($null -eq $used){throw 'UsedRange is unavailable.'}
+        $rows=$used.Rows
+        if($null -eq $rows){throw 'UsedRange rows are unavailable.'}
+        $lastRow=[int]($used.Row+$rows.Count-1)
         if($lastRow -lt 1 -or $lastRow -gt 10000){ throw ('Unexpected last row: '+$lastRow) }
         # Deterministic equivalent of clicking B twice, ending with non-bold cells.
-        $used.Font.Bold=$true
-        $used.Font.Bold=$false
-        $range=$sheet.Range(('A1:J'+$lastRow))
+        $stage='FONT'
+        $font=$used.Font
+        if($null -eq $font){throw 'UsedRange.Font is unavailable.'}
+        $font.Bold=$true
+        $font.Bold=$false
+        $stage='PAGE_SETUP'
         $page=$sheet.PageSetup
+        if($null -eq $page){throw 'Worksheet PageSetup is unavailable; check the default printer.'}
         $page.Orientation=2                 # Landscape
         $page.PaperSize=9                   # A4
         $page.Zoom=$false
@@ -103,7 +121,9 @@ function ConvertOne([object]$app,[string]$source) {
                 throw ('ตั้งค่าแบ่งหน้าของ Excel ไม่สำเร็จ กรุณาตรวจสอบ Windows Default Printer (เช่น Microsoft Print to PDF) และตั้งค่า Page Layout ของ Excel: '+$_.Exception.Message)
             }
         }
-        $page.PrintArea=$range.Address($true,$true)
+        # Literal A1 print range avoids COM Range.Address() method dispatch.
+        $stage='PRINT_AREA'
+        $page.PrintArea=('$A$1:$J$'+$lastRow)
         $page.PrintTitleRows=''             # No repeated title on page two
         $page.PrintTitleColumns=''
         $page.CenterHorizontally=$true
@@ -120,7 +140,9 @@ function ConvertOne([object]$app,[string]$source) {
             $br=$sheet.Range('A20')
             [void]$sheet.HPageBreaks.Add($br)
         }
-        $output=UniquePdf $source
+        $stage='PDF_FILENAME'
+        $output=[string](UniquePdf $source)
+        if([string]::IsNullOrWhiteSpace($output)){throw 'Output PDF path is empty.'}
         $outName=[IO.Path]::GetFileNameWithoutExtension($output)
         $expected=$sourceBase
         # Only a numeric suffix is allowed when the original PDF name already exists.
@@ -132,14 +154,20 @@ function ConvertOne([object]$app,[string]$source) {
         }
         if(-not $valid){ throw 'Output filename does not match the selected Excel filename.' }
         Write-Trace ('PDF_TARGET | '+$output)
+        $stage='EXPORT_PDF'
         $sheet.ExportAsFixedFormat(0,$output,0,$true,$false)
         if(-not [IO.File]::Exists($output)){ throw 'Excel did not create the PDF.' }
         Write-Trace ('PDF_EXPORTED | '+$output)
         return $output
+    } catch {
+        $line=$_.InvocationInfo.ScriptLineNumber
+        $reason=$_.Exception.Message
+        Write-Trace ('ERROR_STAGE | '+$stage+' | LINE '+$line+' | '+$reason)
+        throw ('['+$stage+' / line '+$line+'] '+$reason)
     } finally {
         if($null -ne $book){try{$book.Close($false)}catch{}}
-        ReleaseCom $br; ReleaseCom $range; ReleaseCom $used
-        ReleaseCom $sheet; ReleaseCom $book
+        ReleaseCom $br; ReleaseCom $range; ReleaseCom $font; ReleaseCom $rows; ReleaseCom $used; ReleaseCom $page
+        ReleaseCom $sheet; ReleaseCom $sheets; ReleaseCom $book; ReleaseCom $books
     }
 }
 $picker=New-Object System.Windows.Forms.OpenFileDialog
@@ -209,10 +237,13 @@ Write-Warning 'Chrome/Edge may prompt to open an external application.'
 $answer=Read-Host 'Type YES to install (anything else cancels)'
 if($answer -cne 'YES'){Write-Host 'Cancelled; nothing changed.';return}
 New-Item -ItemType Directory -Path $directory -Force | Out-Null
+if(Test-Path -LiteralPath $launcher -PathType Leaf){
+    Copy-Item -LiteralPath $launcher -Destination ($launcher+'.backup-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+}
 Set-Content -LiteralPath $launcher -Value $convertSource -Encoding UTF8
 # Ensure Windows actually received the updated helper before continuing.
 $installedText=[IO.File]::ReadAllText($launcher,[Text.Encoding]::UTF8)
-if(-not $installedText.Contains('Worker version: 1.2.0') -or
+if(-not $installedText.Contains('Worker version: 1.2.1') -or
    -not $installedText.Contains('PDF_TARGET')){
     throw 'Installed Excel PDF helper verification failed.'
 }
@@ -223,6 +254,6 @@ New-ItemProperty -LiteralPath $key -Name 'URL Protocol' -Value '' -PropertyType 
 $commandKey=Join-Path $key 'shell\open\command'
 New-Item -Path $commandKey -Force | Out-Null
 Set-Item -LiteralPath $commandKey -Value $command
-Write-Host 'Installation completed. Excel PDF worker version 1.2.0 verified.' -ForegroundColor Green
+Write-Host 'Installation completed. Excel PDF worker version 1.2.1 verified.' -ForegroundColor Green
 Write-Host 'Open Night Shift Hub and click Excel to PDF Auto.'
 Write-Host 'To uninstall, re-run this script with -Uninstall.'

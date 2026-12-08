@@ -90,10 +90,10 @@
     setup.href = './install-nightshift-excelpdf.ps1';
     setup.download = 'install-nightshift-excelpdf.ps1';
     setup.textContent = 'ติดตั้งตัวแปลง Windows (ครั้งแรก)';
-    setup.title = 'ดาวน์โหลดไฟล์ PowerShell ตัวติดตั้ง V1.2.0 เพื่อเรียก Excel → PDF Auto บนเครื่องนี้';
+    setup.title = 'ดาวน์โหลดไฟล์ PowerShell ตัวติดตั้ง V1.2.1 เพื่อเรียก Excel → PDF Auto บนเครื่องนี้';
     const installHint = document.createElement('p');
     installHint.className = 'nsh-pdf-install-hint';
-    installHint.textContent = 'ครั้งแรก: ดาวน์โหลดไฟล์ → ตรวจสอบและรันใน PowerShell → พิมพ์ YES ยืนยัน ไม่ต้องติดตั้งซ้ำ';
+    installHint.textContent = 'ติดตั้งครั้งแรกหรืออัปเดตเป็น V1.2.1: ดาวน์โหลด → ตรวจสอบและรันใน PowerShell → พิมพ์ YES';
     actions.append(start, setup, installHint);
     body.append(details, actions);
     article.append(heading, body);

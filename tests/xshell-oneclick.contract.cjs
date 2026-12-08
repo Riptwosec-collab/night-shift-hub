@@ -9,7 +9,7 @@ const install = fs.readFileSync(path.join(root, 'install-nightshift-xshell.ps1')
 assert.ok(html.includes('<script src="./xshell-quick-launch.js"></script>'), 'Website must load launcher');
 assert.deepEqual(
  [...html.matchAll(/<script\s+src="\.\/([^"]+)"/g)].map(m=>m[1]),
- ['app.js','section-toggle.js','temperature-auto.js','secret-link.js','custom-links.js','noc-table.js','xshell-quick-launch.js']
+ ['app.js','section-toggle.js','temperature-auto.js','secret-link.js','noc-table.js','xshell-quick-launch.js','excel-pdf-auto.js','mac-converter.js']
 );
 assert.match(script, /nightshifthub-xshell:\/\/open-all/);
 assert.match(script, /เปิด Xshell ทั้ง 3/);
@@ -23,6 +23,8 @@ for (const ip of ['10.1.100.3','10.1.100.1','10.1.100.2']) {
 }
 assert.match(install, /-WindowStyle Hidden/);
 assert.match(install, /Start-Process/);
+assert.match(script, /install-nightshift-xshell\.ps1/);
+assert.match(install, /launcher-progress\.log/);
 assert.match(install, /HKCU:\\Software\\Classes\\/);
 assert.match(install, /\^nightshifthub-xshell:\/\/open-all\/\?\$/);
 assert.match(install, /Read-Host 'Type YES to install/);
