@@ -38,6 +38,13 @@ h=harness({cleanupError:true});assert.match(h.convertExcel(req).warning,/mock-sh
 h=harness();assert.throws(()=>h.convertExcel({...req,approved:false}));assert.equal(h.state.created,0);
 assert.throws(()=>h.outputName_('../test.xlsx'));
 assert.match(ui,/picker\.click\(\)/);
+const mainClick=ui.slice(ui.indexOf("cloud.addEventListener('click', () => {"),ui.indexOf("    const direct ="));
+assert.match(mainClick,/picker\.click\(\)/);
+assert.doesNotMatch(mainClick,/configure\(|if\s*\(!endpoint\)/);
+assert.match(ui,/run\.disabled = !payload \|\| !confirm\.checked \|\| !validCloudUrl\(target\)/);
+assert.match(ui,/endpoint = value; target = value; confirm\.checked = false/);
+assert.match(ui,/id="nshReviewUrl"/);
+assert.match(ui,/reviewSetup\.hidden = !!validCloudUrl\(target\)/);
 assert.match(ui,/form\.method='POST'/);
 assert.match(ui,/field\.name='nshPayload'/);
 assert.match(ui,/!confirm\.checked/);

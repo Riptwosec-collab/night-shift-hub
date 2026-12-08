@@ -31,6 +31,9 @@
       '.nsh-pdf-cloud-dialog::backdrop{background:#000b}',
       '.nsh-pdf-cloud-dialog input{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;background:#021019;color:#d4ffec;border:1px solid #31846a;border-radius:6px}',
       '.nsh-pdf-cloud-dialog a{color:#8af4bf}',
+      '.nsh-pdf-cloud-dialog [hidden]{display:none!important}',
+      '.nsh-pdf-cloud-dialog #nshReviewFiles{overflow-wrap:anywhere}',
+      '.nsh-pdf-cloud-dialog{max-height:85vh;overflow:auto}',
       '.nsh-pdf-install-hint{font-size:10px;line-height:1.5;color:#8cb2c8;margin:0}',
       '.nsh-pdf-note{margin-top:8px;font-size:10px;line-height:1.55;color:#8cb2c8}',
       '@media(max-width:680px){.nsh-pdf-body{padding:12px}.nsh-pdf-start,.nsh-pdf-install{width:100%}.nsh-pdf-actions{width:100%}}'
@@ -112,7 +115,8 @@
     cloud.type = 'button';
     cloud.id = 'nshGooglePdf';
     cloud.className = 'nsh-pdf-start nsh-pdf-google';
-    cloud.textContent = 'Google Sheets → PDF Auto';
+    cloud.textContent = 'เลือก Excel → Google Sheets → PDF Auto';
+    cloud.title = 'เลือกไฟล์ Excel จากเครื่องก่อน แล้วตรวจสอบการเชื่อมต่อ Google';
     const cloudConfig = document.createElement('button');
     cloudConfig.type = 'button';
     cloudConfig.className = 'nsh-pdf-install';
@@ -144,13 +148,26 @@
     document.body.appendChild(picker);
     const review = document.createElement('dialog');
     review.className = 'nsh-pdf-cloud-dialog';
-    review.innerHTML = '<h2>Excel → Google Sheets → PDF</h2><p id="nshReviewFiles"></p><p id="nshReviewStatus" role="status"></p><label><input type="checkbox" id="nshReviewConsent" style="width:auto"> องค์กรอนุญาตให้ส่งไฟล์ที่เลือกไป Google และย้ายชีตชั่วคราวไปถังขยะหลังแปลง</label><div class="action-row"><button class="btn btn-primary" type="button" id="nshReviewRun" disabled>แปลง PDF อัตโนมัติ</button><button class="btn btn-ghost" type="button" id="nshReviewCancel">ยกเลิก</button></div>';
+    review.innerHTML = '<h2>Excel → Google Sheets → PDF</h2><p id="nshReviewFiles"></p><p id="nshReviewStatus" role="status"></p><div id="nshReviewSetup"><p>ยังไม่ได้เชื่อม Google Apps Script — ไฟล์ยังอยู่ในเครื่อง ไม่ต้องเลือกซ้ำหลังบันทึก URL</p><label for="nshReviewUrl">Web app URL (/exec) จากบัญชีที่องค์กรอนุญาต</label><input id="nshReviewUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn btn-ghost" type="button" id="nshReviewSave">บันทึกการเชื่อมต่อ</button><p><a href="https://github.com/Riptwosec-collab/night-shift-hub/tree/main/google-pdf" target="_blank" rel="noopener noreferrer">คู่มือตั้งค่า Google ครั้งแรก</a></p><p id="nshReviewConnectError" role="status"></p></div><label><input type="checkbox" id="nshReviewConsent" style="width:auto"> องค์กรอนุญาตให้ส่งไฟล์ที่เลือกไป Google และย้ายชีตชั่วคราวไปถังขยะหลังแปลง</label><div class="action-row"><button class="btn btn-primary" type="button" id="nshReviewRun" disabled>แปลง PDF อัตโนมัติ</button><button class="btn btn-ghost" type="button" id="nshReviewCancel">ยกเลิก</button></div>';
     document.body.appendChild(review);
     const get = id => review.querySelector('#'+id);
     const confirm = get('nshReviewConsent'), run = get('nshReviewRun'), progress = get('nshReviewStatus');
     let payload = '', generation = 0, target = '';
-    function refresh() { run.disabled = !payload || !confirm.checked; }
-    function clear() { generation++; payload=''; target=''; picker.value=''; confirm.checked=false; refresh(); }
+    const reviewSetup = get('nshReviewSetup'), reviewUrl = get('nshReviewUrl'), reviewError = get('nshReviewConnectError');
+    function refresh() {
+      reviewSetup.hidden = !!validCloudUrl(target);
+      run.disabled = !payload || !confirm.checked || !validCloudUrl(target);
+    }
+    get('nshReviewSave').addEventListener('click', () => {
+      const value = validCloudUrl(reviewUrl.value);
+      if (!value) { reviewError.textContent = 'URL ไม่ถูกต้อง กรุณาใช้ลิงก์ /exec จาก Apps Script'; return; }
+      try { localStorage.setItem(cloudKey,value); } catch { reviewError.textContent = 'บันทึกไม่ได้ กรุณาอนุญาต localStorage'; return; }
+      endpoint = value; target = value; confirm.checked = false;
+      reviewError.textContent = ''; status();
+      if (payload) progress.textContent = 'พร้อมแปลงผ่าน '+target;
+      refresh();
+    });
+    function clear() { generation++; payload=''; target=''; picker.value=''; confirm.checked=false; reviewUrl.value=''; reviewError.textContent=''; get('nshReviewFiles').textContent=''; progress.textContent=''; refresh(); }
     review.addEventListener('close', clear);
     confirm.addEventListener('change', refresh);
     get('nshReviewCancel').addEventListener('click',()=>review.close());
@@ -166,7 +183,8 @@
       const selected=Array.from(picker.files);
       if(!selected.length)return;
       const ticket=++generation;
-      payload=''; target=endpoint; confirm.checked=false; refresh();
+      payload=''; target=endpoint; confirm.checked=false;
+      reviewUrl.value=endpoint; reviewError.textContent=''; refresh();
       get('nshReviewFiles').textContent=selected.map(f=>f.name).join(' • ');
       progress.textContent='กำลังเตรียมไฟล์ในเครื่อง (ยังไม่อัปโหลด)';
       review.showModal();
@@ -178,7 +196,7 @@
         for(const f of selected)prepared.push(await readExcel(f));
         if(ticket!==generation)return;
         payload=JSON.stringify({version:1,files:prepared});
-        progress.textContent='พร้อมแปลงผ่าน '+target;
+        progress.textContent=target ? 'พร้อมแปลงผ่าน '+target : 'เตรียมไฟล์เรียบร้อย — ตั้งค่าการเชื่อมต่อด้านล่างก่อนส่งไฟล์';
       } catch(e) { if(ticket===generation)progress.textContent=e.message; }
       refresh();
     });
@@ -192,7 +210,7 @@
       try { form.submit(); review.close(); } finally { form.remove(); }
     });
     cloud.addEventListener('click', () => {
-      if (!endpoint) { configure(); return; }
+      picker.value = '';
       picker.click();
     });
     const direct = document.createElement('button');

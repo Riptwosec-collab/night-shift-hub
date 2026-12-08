@@ -21,3 +21,8 @@ https://developers.google.com/apps-script/guides/web
 ## V1.1.0 — choose local files directly on Dashboard
 
 Update Code.gs and Index.html together, then Manage deployments > Edit > New version > Deploy. Open the private /exec page once to sign in and authorize. On Night Shift Hub press Google Sheets → PDF Auto, select files from your computer, review the destination and consent, then press แปลง PDF อัตโนมัติ. The browser sends a POST directly to your configured Google web app, not to Vercel. The Google page receives the selection and starts conversion without a second file picker; click the result download links. Dashboard batch limit: 10 files / 5 MB combined. The existing Google-hosted picker remains available as a fallback if browser policy, Google authentication redirects, or Apps Script POST size limits prevent the handoff. Cross-origin authenticated POST and real PDF layout remain unverified until a private deployment is tested. Do not use real reports until authorized and synthetic-file testing passes.
+
+
+### Dashboard file-picker-first repair
+
+The green button always opens the local file picker, even before an Apps Script URL has been configured. If setup is missing, the review dialog retains the selected batch in browser memory and offers inline URL setup. No file is sent until a valid private deployment URL is saved and the user explicitly checks consent and submits. Cancel discards the selection. The separate settings button is retained. No Apps Script server changes are required for this UI repair if V1.1.0 is already deployed. Google authentication and a private deployed web app are still mandatory; this is not an authentication bypass. Local Excel V1.2.2 is unchanged.
