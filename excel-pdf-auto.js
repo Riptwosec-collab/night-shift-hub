@@ -25,6 +25,12 @@
       '.nsh-pdf-start:hover,.nsh-pdf-start:focus-visible{border-color:#a0f1ff;background:#168cc1}',
       '.nsh-pdf-install{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;min-height:34px;border:1px solid #155c80;border-radius:7px;background:#031929;color:#9adfff;font-size:11px;font-weight:750;text-decoration:none;transition:border-color .15s ease,background .15s ease}',
       '.nsh-pdf-install:hover,.nsh-pdf-install:focus-visible{border-color:#32c9f3;background:#072740;color:#fff}',
+      '.nsh-pdf-google{background:linear-gradient(180deg,#159759,#096238);border-color:#4bd49a}',
+      '.nsh-pdf-google:hover,.nsh-pdf-google:focus-visible{background:#087c49;border-color:#8df4c5}',
+      '.nsh-pdf-cloud-dialog{box-sizing:border-box;width:min(540px,calc(100% - 24px));padding:20px;border:1px solid #24865f;border-radius:12px;background:#051923;color:#ecfff6;line-height:1.6}',
+      '.nsh-pdf-cloud-dialog::backdrop{background:#000b}',
+      '.nsh-pdf-cloud-dialog input{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;background:#021019;color:#d4ffec;border:1px solid #31846a;border-radius:6px}',
+      '.nsh-pdf-cloud-dialog a{color:#8af4bf}',
       '.nsh-pdf-install-hint{font-size:10px;line-height:1.5;color:#8cb2c8;margin:0}',
       '.nsh-pdf-note{margin-top:8px;font-size:10px;line-height:1.55;color:#8cb2c8}',
       '@media(max-width:680px){.nsh-pdf-body{padding:12px}.nsh-pdf-start,.nsh-pdf-install{width:100%}.nsh-pdf-actions{width:100%}}'
@@ -95,6 +101,51 @@
     installHint.className = 'nsh-pdf-install-hint';
     installHint.textContent = 'ติดตั้งครั้งแรกหรืออัปเดตเป็น V1.2.2: ดาวน์โหลด → ตรวจสอบและรันใน PowerShell → พิมพ์ YES';
     actions.append(start, setup, installHint);
+
+    // Only the user's reviewed Google Apps Script deployment URL is stored locally.
+    const cloudKey = 'nsh.googlePdf.webApp.v1';
+    function validCloudUrl(raw) {
+      const url = typeof raw === 'string' ? raw.trim() : '';
+      return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url) ? url : '';
+    }
+    const cloud = document.createElement('button');
+    cloud.type = 'button';
+    cloud.id = 'nshGooglePdf';
+    cloud.className = 'nsh-pdf-start nsh-pdf-google';
+    cloud.textContent = 'Google Sheets → PDF Auto';
+    const cloudConfig = document.createElement('button');
+    cloudConfig.type = 'button';
+    cloudConfig.className = 'nsh-pdf-install';
+    cloudConfig.textContent = 'ตั้งค่า Google Sheets (ครั้งแรก)';
+    const cloudStatus = document.createElement('p');
+    cloudStatus.className = 'nsh-pdf-install-hint';
+    let endpoint = '';
+    try { endpoint = validCloudUrl(localStorage.getItem(cloudKey) || ''); } catch {}
+    function status() {
+      cloudStatus.textContent = (endpoint ? 'ตั้งค่าลิงก์ Google แล้ว (ยังไม่ยืนยันการเชื่อมต่อ)' : 'ยังไม่ตั้งค่า Google Apps Script') + ' • Cloud: ใช้เฉพาะบัญชีและไฟล์ที่องค์กรอนุญาต';
+    }
+    const configDialog = document.createElement('dialog');
+    configDialog.className = 'nsh-pdf-cloud-dialog';
+    configDialog.innerHTML = '<h2>ตั้งค่า Google Sheets → PDF</h2><p>ใช้ Apps Script ที่คุณ Deploy เองในบัญชี Google ที่องค์กรอนุญาต ไม่ต้องส่งรหัสผ่านหรือ Token ให้ Night Shift Hub</p><p><a href="https://github.com/Riptwosec-collab/night-shift-hub/tree/main/google-pdf" target="_blank" rel="noopener noreferrer">คู่มือและไฟล์ Apps Script</a></p><label for="nshCloudUrl">Web app URL (/exec)</label><input id="nshCloudUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><p id="nshCloudError" role="status"></p><div class="action-row"><button type="button" class="btn btn-primary" id="nshCloudSave">บันทึก</button><button type="button" class="btn btn-ghost" id="nshCloudClose">กลับ</button></div>';
+    document.body.appendChild(configDialog);
+    const input = configDialog.querySelector('#nshCloudUrl');
+    const error = configDialog.querySelector('#nshCloudError');
+    function configure() { input.value = endpoint; error.textContent = ''; configDialog.showModal(); input.focus(); }
+    configDialog.querySelector('#nshCloudClose').addEventListener('click', () => configDialog.close());
+    configDialog.querySelector('#nshCloudSave').addEventListener('click', () => {
+      const value = validCloudUrl(input.value);
+      if (!value) { error.textContent = 'กรุณาใช้ URL ของ Google Apps Script Web app ที่ลงท้ายด้วย /exec'; return; }
+      try { localStorage.setItem(cloudKey, value); } catch { error.textContent = 'เบราว์เซอร์ไม่อนุญาตให้บันทึกการตั้งค่า'; return; }
+      endpoint = value; status(); configDialog.close();
+    });
+    cloudConfig.addEventListener('click', configure);
+    cloud.addEventListener('click', () => {
+      if (!endpoint) { configure(); return; }
+      window.open(endpoint, '_blank', 'noopener,noreferrer');
+    });
+    status();
+    actions.insertBefore(cloud, setup);
+    actions.append(cloudConfig, cloudStatus);
     body.append(details, actions);
     article.append(heading, body);
     const builderCard = document.getElementById('nocBuilderCard');

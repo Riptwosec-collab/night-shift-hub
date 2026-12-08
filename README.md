@@ -198,3 +198,8 @@ The dashboard now calls `nightshifthub-excelpdf-v122://run` and downloads the V1
 ### NetFlow launcher V1.1.0 — repair setup
 
 The NetFlow card includes a versioned Windows repair installer download. It preserves the existing fixed protocol and all 14 targets, defaults to five seconds, validates worker syntax and the registered command on installation, backs up the previous worker, handles empty delay configuration, checks Chrome App Paths and logs receipt of each valid request. No Excel or Xshell changes. Reinstall after reviewing and confirming YES; actual browser launch requires Windows testing.
+
+
+## Google Sheets → PDF Auto (optional)
+
+Second engine in the existing report card. Configure an organization-approved private Apps Script deployment using [setup guide and source](./google-pdf/README.md). Local Windows V1.2.2 remains unchanged. Google conversion requires initial deployment and authorization; no live cloud conversion has been verified yet.
