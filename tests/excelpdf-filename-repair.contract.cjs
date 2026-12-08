@@ -9,7 +9,7 @@ const page=fs.readFileSync(path.join(root,'excel-pdf-auto.js'),'utf8');
 assert.equal(repair.charCodeAt(0),0xFEFF,'Repair script needs BOM for Windows PowerShell 5.1');
 assert.match(repair,/function UniquePdf\(\[string\]\$source\)/);
 assert.match(repair,/\$name\+'\.pdf'/);
-assert.match(repair,/\$name\+'_'+\$i+'\.pdf'/);
+assert.ok(repair.includes("$name+'_'+$i+'.pdf'"));
 assert.match(repair,/Copy-Item -LiteralPath \$installed -Destination \$backup/);
 assert.match(repair,/UTF8Encoding\]::new\(\$true\)/);
 assert.match(repair,/RenameExisting/);
@@ -17,7 +17,7 @@ assert.match(repair,/Type RENAME/);
 assert.match(repair,/Rename-Item -LiteralPath \$entry\.Old -NewName \$entry\.NewName/);
 assert.match(repair,/Test-Path -LiteralPath \$target/);
 assert.doesNotMatch(repair,/Invoke-WebRequest|DownloadString|Invoke-Expression|Remove-Item|SaveAs|SaveCopyAs/i);
-assert.match(installer,/\$outName=if\(\$i -eq 1\)\{\$name\+'\.pdf'\}else\{\$name\+'_'+\$i\+'\.pdf'\}/);
+assert.ok(installer.includes("$outName=if($i -eq 1){$name+'.pdf'}else{$name+'_'+$i+'.pdf'}"));
 assert.match(page,/nightshifthub-excelpdf:\/\/run/);
 const cleanPattern=/^(?<clean>.+?)_(?:[^\\/]{1,80}_)?A4(?:_\d+)?$/;
 for(const pair of [

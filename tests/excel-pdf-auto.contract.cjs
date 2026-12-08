@@ -45,7 +45,7 @@ assert.match(js,/nsh-pdf-install-hint/);
 assert.doesNotMatch(js,/nsh-pdf-setup/);
 assert.doesNotMatch(html,/custom-links-panel|custom-links\.js/);
 assert.match(js,/actions\.append\(start, setup, installHint\);/);
-assert.match(ps,/\$outName=if\(\$i -eq 1\)\{\$name\+'\.pdf'\}else\{\$name\+'_'+\$i\+'\.pdf'\}/);
+assert.ok(ps.includes("$outName=if($i -eq 1){$name+'.pdf'}else{$name+'_'+$i+'.pdf'}"));
 assert.match(ps,/Worker version: 1\.2\.1/);
 assert.match(ps,/SELECTED_EXCEL/);
 assert.match(ps,/PDF_TARGET/);
