@@ -4,17 +4,14 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const gs=read('google-pdf/Code.gs'),ui=read('excel-pdf-auto.js'),html=read('google-pdf/Index.html'),manifest=JSON.parse(read('google-pdf/appsscript.json'));
 assert.match(ui,/nightshifthub-excelpdf-v122:\/\/run/);
 assert.match(ui,/actions\.append\(start, setup, installHint\)/);
-assert.match(ui,/actions\.insertBefore\(cloud, setup\)/);
-assert.match(ui,/Google Sheets → PDF Auto/);
-assert.match(ui,/window\.open\(endpoint, '_blank', 'noopener,noreferrer'\)/);
+assert.doesNotMatch(ui,/nshGooglePdf|nsh-pdf-google|nsh-pdf-cloud-dialog|Google Sheets → PDF Auto|nsh\.googlePdf\.webApp|script\.google\.com|nshPayload|nshReviewUrl/);
+assert.doesNotMatch(ui,/createElement\('form'\)|FileReader|localStorage/);
+assert.match(ui,/เลือก Excel → สร้าง PDF อัตโนมัติ/);
+assert.match(ui,/ติดตั้ง \/ อัปเดต Windows V1\.2\.2/);
 assert.equal(manifest.webapp.access,'MYSELF');
 assert.deepEqual(manifest.oauthScopes,['https://www.googleapis.com/auth/drive.file','https://www.googleapis.com/auth/script.external_request']);
 assert.match(html,/approved:true/);
 assert.match(html,/consent\.checked/);
-const urlfn=new Function(ui.slice(ui.indexOf('    function validCloudUrl'),ui.indexOf('    const cloud ='))+'return validCloudUrl;')();
-const good='https://script.google.com/macros/s/Test_123/exec';
-assert.equal(urlfn(good),good);
-for(const bad of ['https://evil.example/macros/s/Test/exec','https://script.google.com.evil.example/macros/s/Test/exec','http://script.google.com/macros/s/Test/exec','https://script.google.com/macros/s/Test/dev',good+'?x=1','javascript:alert(1)']) assert.equal(urlfn(bad),'');
 function harness({http=200,cleanupError=false}={}){
  const state={created:0,trashed:[],range:null,patch:null,url:null};
  const U={base64Decode:()=>[80,75,3,4],newBlob:()=>({}),getUuid:()=> 'mock',base64Encode:()=> 'JVBERi0=',sleep:()=>{}};
@@ -37,17 +34,6 @@ h=harness({http:403});assert.throws(()=>h.convertExcel(req),/EXPORT/);assert.equ
 h=harness({cleanupError:true});assert.match(h.convertExcel(req).warning,/mock-sheet/);
 h=harness();assert.throws(()=>h.convertExcel({...req,approved:false}));assert.equal(h.state.created,0);
 assert.throws(()=>h.outputName_('../test.xlsx'));
-assert.match(ui,/picker\.click\(\)/);
-const mainClick=ui.slice(ui.indexOf("cloud.addEventListener('click', () => {"),ui.indexOf("    const direct ="));
-assert.match(mainClick,/picker\.click\(\)/);
-assert.doesNotMatch(mainClick,/configure\(|if\s*\(!endpoint\)/);
-assert.match(ui,/run\.disabled = !payload \|\| !confirm\.checked \|\| !validCloudUrl\(target\)/);
-assert.match(ui,/endpoint = value; target = value; confirm\.checked = false/);
-assert.match(ui,/id="nshReviewUrl"/);
-assert.match(ui,/reviewSetup\.hidden = !!validCloudUrl\(target\)/);
-assert.match(ui,/form\.method='POST'/);
-assert.match(ui,/field\.name='nshPayload'/);
-assert.match(ui,/!confirm\.checked/);
 assert.match(html,/processBatch\(batch\.files,true\)/);
 assert.match(html,/<textarea id="incoming" hidden><\?= payload \?>/);
 const parse=new Function(gs+';return parseBatch_;')();
@@ -55,4 +41,4 @@ assert.equal(parse(JSON.stringify({version:1,files:[req]})).files[0].name,req.na
 assert.throws(()=>parse(JSON.stringify({version:1,files:[{...req,approved:false}]})));
 assert.throws(()=>parse(JSON.stringify({version:1,files:[]})));
 assert.throws(()=>parse(JSON.stringify({version:1,files:[{...req,base64:'bad!'}]})));
-console.log('PASS: Google PDF mocked workflow and local engine preservation');
+console.log('PASS: archived Google engine mock tests and local-only dashboard');

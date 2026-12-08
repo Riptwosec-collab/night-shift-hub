@@ -1,3 +1,5 @@
+> **Archived integration:** Google Sheets PDF is no longer available from the Night Shift Hub dashboard. This directory retains experimental source and historical setup instructions for reference; the dashboard now uses only the existing local Excel Desktop converter. Any previously deployed private Apps Script is not modified by this change.
+
 # Google Sheets PDF Auto — setup v1.0.0
 
 This is an optional second engine. The existing Windows Excel converter is unchanged.

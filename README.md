@@ -200,6 +200,6 @@ The dashboard now calls `nightshifthub-excelpdf-v122://run` and downloads the V1
 The NetFlow card includes a versioned Windows repair installer download. It preserves the existing fixed protocol and all 14 targets, defaults to five seconds, validates worker syntax and the registered command on installation, backs up the previous worker, handles empty delay configuration, checks Chrome App Paths and logs receipt of each valid request. No Excel or Xshell changes. Reinstall after reviewing and confirming YES; actual browser launch requires Windows testing.
 
 
-## Google Sheets → PDF Auto (optional)
+## PDF converter — Local only
 
-Second engine in the existing report card. Configure an organization-approved private Apps Script deployment using [setup guide and source](./google-pdf/README.md). Local Windows V1.2.2 remains unchanged. Google conversion requires initial deployment and authorization; no live cloud conversion has been verified yet.
+The Google Sheets PDF option and its settings have been removed from the dashboard at the user's request. Excel Desktop V1.2.2 and its Windows installer remain unchanged. The experimental Google Apps Script source is retained in `google-pdf/` for reference only; it is not connected to the dashboard.
