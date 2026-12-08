@@ -194,3 +194,7 @@ The temperature and NOC subpage Back buttons close the overlay and clear its has
 ### Excel PDF V1.2.2 — version-isolated worker
 
 The dashboard now calls `nightshifthub-excelpdf-v122://run` and downloads the V1.2.2 installer with a versioned filename. This separate protocol and local worker prevent accidental dispatch to older workers. The installer checks syntax and registry registration on Windows and requires YES. The summary title contains V1.2.2. Explicit list constructors, guarded COM release and literal margin values remove several potential null-method call sites; the exact failing line in the earlier screenshot is unknown. Errors retain stage/line diagnostics. The prior report layout, source-read-only behavior, macro disabling and Unicode filename policy are retained. Existing Windows installations must install the new handler before clicking the new button. Windows Excel end-to-end validation is still required.
+
+### NetFlow launcher V1.1.0 — repair setup
+
+The NetFlow card includes a versioned Windows repair installer download. It preserves the existing fixed protocol and all 14 targets, defaults to five seconds, validates worker syntax and the registered command on installation, backs up the previous worker, handles empty delay configuration, checks Chrome App Paths and logs receipt of each valid request. No Excel or Xshell changes. Reinstall after reviewing and confirming YES; actual browser launch requires Windows testing.

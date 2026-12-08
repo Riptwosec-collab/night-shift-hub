@@ -1,5 +1,5 @@
-# Night Shift Hub — NetFlow 14-node Chrome launcher for Windows.
-# One-time install under HKCU. Browser passes only a fixed protocol URL.
+﻿# Night Shift Hub — NetFlow 14-node Chrome launcher for Windows.
+# V1.1.0 - repairable per-user bridge; browser passes only a fixed protocol URL.
 [CmdletBinding()]
 param([switch]$Uninstall)
 Set-StrictMode -Version Latest
@@ -26,12 +26,14 @@ if($Uninstall){
 }
 if(-not (Test-Path -LiteralPath $powershell -PathType Leaf)){throw 'Windows PowerShell not found.'}
 $source=@'
-# Local, fixed-purpose NetFlow launcher; no user supplied URLs or commands.
+# Worker version: 1.1.0 - fixed-purpose NetFlow launcher; no user supplied URLs or commands.
 param([Parameter(Position=0)][string]$Uri='')
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 if($Uri -notmatch '^nightshifthub-netflow://open-all/?$'){exit 2}
 try {
+    $progressLog=Join-Path $PSScriptRoot 'netflow-warmup.log'
+    Set-Content -LiteralPath $progressLog -Value ('V1.1.0 | Received request '+(Get-Date -Format 's')) -Encoding UTF8
     $ids=@('3677','3723','7163','3843','3841','2597','3853',
            '3854','3855','3856','3861','3863','3865','3866')
     $urls=@($ids | ForEach-Object {
@@ -48,19 +50,26 @@ try {
         $cmd=Get-Command chrome.exe -ErrorAction SilentlyContinue | Select-Object -First 1
         if($cmd){$chrome=$cmd.Source}
     }
-    if(-not $chrome){throw 'Google Chrome not found.'}
+    if(-not $chrome){
+        foreach($reg in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe','HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe')){
+            if(Test-Path -LiteralPath $reg){
+                $candidate=([string](Get-Item -LiteralPath $reg).GetValue('')).Trim().Trim('"')
+                if($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)){$chrome=$candidate;break}
+            }
+        }
+    }
+    if(-not $chrome){throw 'Google Chrome not found. Verify Chrome is installed for this Windows account.'}
     # Foreground warmup: open URLs sequentially instead of all at once.
     $warmupSeconds=5
     $config=Join-Path $PSScriptRoot 'warmup-seconds.txt'
     if(Test-Path -LiteralPath $config){
-        $setting=(Get-Content -LiteralPath $config -Raw).Trim()
+        $setting=([string](Get-Content -LiteralPath $config -Raw)).Trim()
         $parsed=0
         if([int]::TryParse($setting,[ref]$parsed) -and $parsed -ge 5 -and $parsed -le 60){
             $warmupSeconds=$parsed
         }
     }
-    $progressLog=Join-Path $PSScriptRoot 'netflow-warmup.log'
-    Set-Content -LiteralPath $progressLog -Value ('Started '+(Get-Date -Format 's')+' | delay '+$warmupSeconds+'s') -Encoding UTF8
+    Add-Content -LiteralPath $progressLog -Value ('Chrome '+$chrome+' | delay '+$warmupSeconds+'s')
     Start-Process -FilePath $chrome -ArgumentList @('--new-window',$urls[0])
     Add-Content -LiteralPath $progressLog -Value ('1/14 | NN:'+$ids[0])
     for($i=1;$i -lt $urls.Count;$i++){
@@ -74,7 +83,7 @@ try {
 
 } catch {
     $log=Join-Path $PSScriptRoot 'netflow-launcher-error.log'
-    Add-Content -LiteralPath $log -Value ((Get-Date -Format 's')+' '+$_.Exception.Message)
+    try { Add-Content -LiteralPath $log -Value ((Get-Date -Format 's')+' | line '+$_.InvocationInfo.ScriptLineNumber+' | '+$_.Exception.Message) } catch {}
     try {
         Add-Type -AssemblyName System.Windows.Forms
         [void][System.Windows.Forms.MessageBox]::Show(
@@ -85,7 +94,7 @@ try {
     exit 1
 }
 '@
-Write-Host 'Night Shift Hub NetFlow 14 — Chrome launcher' -ForegroundColor Cyan
+Write-Host 'Night Shift Hub NetFlow 14 - Chrome launcher V1.1.0' -ForegroundColor Cyan
 Write-Host 'One click opens a Chrome window and loads all 14 NetFlow tabs sequentially.'
 Write-Host 'Default warmup: 5 seconds per tab; configure 5-60 seconds in warmup-seconds.txt.'
 Write-Warning 'Any website can request the custom URL scheme, but the installed launcher accepts only the fixed 14 URLs.'
@@ -93,8 +102,15 @@ Write-Warning 'Chrome/Windows may ask before opening the external application. N
 $answer=Read-Host 'Type YES to install for this Windows account (anything else cancels)'
 if($answer -cne 'YES'){Write-Host 'Cancelled. No changes made.';return}
 Check-Handler
+$tokens=$null; $parseErrors=$null
+[void][System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$parseErrors)
+if($parseErrors.Count -gt 0){throw ('Worker syntax error: '+($parseErrors -join '; '))}
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
+if(Test-Path -LiteralPath $launcher -PathType Leaf){
+    Copy-Item -LiteralPath $launcher -Destination ($launcher+'.backup-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+}
 Set-Content -LiteralPath $launcher -Value $source -Encoding UTF8
+if(-not ([IO.File]::ReadAllText($launcher)).Contains('Worker version: 1.1.0')){throw 'Worker installation verification failed.'}
 # Preserve a local warmup delay already customized by the user.
 $config=Join-Path $folder 'warmup-seconds.txt'
 if(-not (Test-Path -LiteralPath $config)){
@@ -108,6 +124,10 @@ New-ItemProperty -LiteralPath $key -Name 'URL Protocol' -Value '' -PropertyType 
 $commandKey=Join-Path $key 'shell\open\command'
 New-Item -Path $commandKey -Force | Out-Null
 Set-Item -LiteralPath $commandKey -Value $command
-Write-Host 'Installation completed.' -ForegroundColor Green
+if((Get-Item -LiteralPath $commandKey).GetValue('') -cne $command){throw 'Protocol registration verification failed.'}
+Write-Host 'Installation completed. NetFlow launcher V1.1.0 verified.' -ForegroundColor Green
+Write-Host 'Test: Start-Process "nightshifthub-netflow://open-all"'
+Write-Host ('Progress log: '+(Join-Path $folder 'netflow-warmup.log'))
+Write-Host ('Error log: '+(Join-Path $folder 'netflow-launcher-error.log'))
 Write-Host 'Open Night Shift Hub then click the NetFlow 14 button.'
 Write-Host 'Uninstall: rerun this installer with -Uninstall.'
